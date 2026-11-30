@@ -1,8 +1,8 @@
 [versions]
 spring-boot = "4.2.0"
 dependency-management = "1.1.7"
-spotless = "8.11.0"
-spotbugs = "6.5.13"
+spotless = "8.12.0"
+spotbugs = "6.5.15"
 pmd = "7.26.0"
 google-java-format = "1.35.0"
 archunit = "1.5.1"
