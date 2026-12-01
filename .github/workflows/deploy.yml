@@ -50,7 +50,8 @@ jobs:
       - name: Deploy notifier
         # 컨테이너 헬스체크(/actuator/health) 통과까지 최대 3분 대기 (JVM cold start + healthcheck interval 포함).
         # notifier는 포트(내부 8080)·/actuator/health를 갖추므로 --wait healthcheck가 정상 동작한다.
-        run: docker compose --project-directory "$AAA_INFRA_DIR" up -d --wait --wait-timeout 180 notifier
+        # --no-deps: 앱 배포가 redis·mysql 등 의존 서비스를 재생성하지 않게 한다(인프라 이미지 변경은 aaa-infra 소관).
+        run: docker compose --project-directory "$AAA_INFRA_DIR" up -d --no-deps --wait --wait-timeout 180 notifier
 
       - name: Prune dangling images
         # 배포 성공 시에만 직전 latest 이미지(dangling) 정리. 롤백은 GHCR에서 다이제스트로 재-pull하므로 로컬 캐시와 무관.
@@ -67,7 +68,7 @@ jobs:
           echo "Rolling back to $PREV_DIGEST..."
           docker pull "$PREV_DIGEST"
           NOTIFIER_IMAGE="$PREV_DIGEST" \
-            docker compose --project-directory "$AAA_INFRA_DIR" up -d --wait --wait-timeout 180 notifier
+            docker compose --project-directory "$AAA_INFRA_DIR" up -d --no-deps --wait --wait-timeout 180 notifier
           echo "Rollback complete."
 
       - name: Notify on failure
