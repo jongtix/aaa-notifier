@@ -28,10 +28,13 @@ FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4e
 # 타겟 업그레이드한다 — JDK/JRE 계층의 digest 고정(재현성)은 그대로 유지.
 # 추가(CVE-2026-111497, 2026-10-27): brotli-libs 1.2.0-r1(HIGH, 디코더 OOB Write)이 릴리스 Docker Trivy 게이트에서
 # 걸렸다. 위와 같은 digest(b48e02e0)에서 apk policy로 확인한 결과 Alpine 3.24 main에 수정판 1.2.1-r0이 배포돼 있다.
-# 만료 게이트: AlpineOsPackageOverrideExpiryTest(src/test/.../arch/)가 REVIEW_BY(2026-12-30)까지
+# 재점검(2026-12-03): digest 5d7689f4의 내장 openssl 3.5.9-r1, busybox 1.37.0-r31이 CVE-2026-107494,
+# CVE-2026-124709, CVE-2026-140044(HIGH)에 해당한다. 우회 줄을 유지한다.
+# busybox 계열은 openssl만 올려서는 따라 올라가지 않아 직접 지정한다(수정판 1.37.0-r32).
+# 만료 게이트: AlpineOsPackageOverrideExpiryTest(src/test/.../arch/)가 REVIEW_BY(2027-01-02)까지
 # 미해소 시 ./gradlew test 실패, 그 전에 베이스 이미지가 리빌드되어 이 CVE들을 흡수했는지 확인한다 —
 # 흡수했다면 이 RUN 줄과 해당 테스트를 함께 삭제한다.
-RUN apk upgrade --no-cache libexpat brotli-libs
+RUN apk upgrade --no-cache openssl libcrypto3 libssl3 libexpat brotli-libs busybox busybox-binsh ssl_client
 
 # 비루트 유저 생성 + 로그/힙덤프 디렉토리 준비 (read_only 컨테이너에서 notifier 유저 쓰기 권한 보장)
 # UID/GID 1006 — collector(1004)·analyzer(1005)와 비충돌 (REQ-NOTIFIER-FOUNDATION-020, 2026-07-05 확정)
