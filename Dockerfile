@@ -33,9 +33,9 @@ FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4e
 # busybox 계열은 openssl만 올려서는 따라 올라가지 않아 직접 지정한다(수정판 1.37.0-r32).
 # 추가(CVE-2026-119373/119374/119379, 2026-12-09): sqlite-libs 3.53.4-r0(HIGH, gpg 의존)이 주간 CVE 스캔에서
 # 걸렸다. 최신 21-jre-alpine digest도 3.53.4-r0을 담고 있고, Alpine 3.24 저장소에는 수정판 3.54.1-r0이 배포돼 있다.
-# 만료 게이트: AlpineOsPackageOverrideExpiryTest(src/test/.../arch/)가 REVIEW_BY(2027-01-02)까지
-# 미해소 시 ./gradlew test 실패, 그 전에 베이스 이미지가 리빌드되어 이 CVE들을 흡수했는지 확인한다 —
-# 흡수했다면 이 RUN 줄과 해당 테스트를 함께 삭제한다.
+# 만료 게이트: AlpineOsPackageOverrideExpiryTest(src/test/.../arch/)가 패키지별 기한(각 14일)이 지나면
+# ./gradlew test를 실패시킨다 — 기한이 된 패키지만 베이스 이미지가 흡수했는지 확인해, 흡수했다면 이 RUN 줄의
+# 해당 패키지와 테스트의 해당 상수·메서드를 함께 삭제하고 아니면 기한을 14일 뒤로 갱신한다.
 RUN apk upgrade --no-cache openssl libcrypto3 libssl3 libexpat brotli-libs busybox busybox-binsh ssl_client sqlite-libs
 
 # 비루트 유저 생성 + 로그/힙덤프 디렉토리 준비 (read_only 컨테이너에서 notifier 유저 쓰기 권한 보장)
