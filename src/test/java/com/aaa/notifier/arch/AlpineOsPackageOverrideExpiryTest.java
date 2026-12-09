@@ -20,7 +20,10 @@ import org.junit.jupiter.api.Test;
  * CVE-2026-124709, CVE-2026-140044에 해당해 우회를 유지했다. 삭제 전에는 패키지 버전만 보지 말고 우회 줄을 뺀 이미지를 Trivy로 스캔해
  * 확인한다.
  *
- * <p>현재 삭제 기준: openssl ≥ 3.5.10-r0, busybox ≥ 1.37.0-r32를 포함해 아래 버전 조건을 모두 충족해야 한다.
+ * <p>2026-12-09에 sqlite-libs(CVE-2026-119373/119374/119379, 수정판 3.54.1-r0)가 같은 줄에 추가됐다.
+ *
+ * <p>현재 삭제 기준: openssl ≥ 3.5.10-r0, busybox ≥ 1.37.0-r32, sqlite-libs ≥ 3.54.1-r0을 포함해 아래 버전 조건을 모두
+ * 충족해야 한다.
  *
  * <p><b>만료 시 조치</b>: 베이스 이미지가 리빌드되어 libexpat ≥ 2.8.5-r0, brotli-libs ≥ 1.2.1-r0을 기본 포함하는지 {@code
  * docker pull}+{@code apk info}로 확인한다. 흡수했다면 {@code Dockerfile}의 {@code apk upgrade} 줄과 이 테스트를 함께
