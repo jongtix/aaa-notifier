@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 
@@ -201,5 +202,61 @@ class ReferenceDataRefresherTest {
 
         // Assert
         verify(store, never()).clearCooldowns(anyString(), anyString());
+    }
+
+    @Nested
+    @DisplayName("SPEC-COLLECTOR-AFTERMKT-002 AC-AM2-014 — 장전 적재는 개장 시장의 기존 등급을 덮어쓴다")
+    class PreOpenOverwrite {
+
+        private InMemoryFilterStateStore memoryStore;
+        private ReferenceDataRefresher memoryRefresher;
+
+        @BeforeEach
+        void setUp() {
+            memoryStore = new InMemoryFilterStateStore();
+            memoryRefresher =
+                    new ReferenceDataRefresher(
+                            loader,
+                            holder,
+                            memoryStore,
+                            FilterMetrics.create(registry),
+                            DOMESTIC_PRE_OPEN);
+            when(loader.load(anyMap()))
+                    .thenReturn(
+                            new ReferenceSnapshot(List.of(reference("005930", Market.DOMESTIC))));
+            // 00:00~장전 사이 재시작이 묵은 기준으로 세운 등급 — 새 스냅샷 기준은 STRONG_BUY
+            memoryStore.setGrade("005930", "D20", Grade.HOLD, Duration.ofHours(1));
+        }
+
+        @Test
+        @DisplayName("(1) 국내 장전 cron 적재는 기존 등급을 새 스냅샷 등급으로 바꾸고 TTL을 당일 마감까지 건다")
+        void domesticPreOpen_overwritesExistingGradeUntilClose() {
+            // Act
+            memoryRefresher.onDomesticPreOpen();
+
+            // Assert — 08:30 → 15:30 = 7시간
+            assertThat(memoryStore.grade("005930", "D20")).contains(Grade.STRONG_BUY);
+            assertThat(memoryStore.gradeTtls.get("005930:D20")).isEqualTo(Duration.ofHours(7));
+        }
+
+        @Test
+        @DisplayName("(2) 기동 적재는 기존 등급을 바꾸지 않는다")
+        void startup_keepsExistingGrade() {
+            // Act
+            memoryRefresher.onApplicationReady();
+
+            // Assert
+            assertThat(memoryStore.grade("005930", "D20")).contains(Grade.HOLD);
+        }
+
+        @Test
+        @DisplayName("다른 시장의 장전 적재는 이 시장 종목의 기존 등급을 바꾸지 않는다")
+        void otherMarketPreOpen_keepsExistingGrade() {
+            // Act
+            memoryRefresher.refresh(Market.OVERSEAS);
+
+            // Assert
+            assertThat(memoryStore.grade("005930", "D20")).contains(Grade.HOLD);
+        }
     }
 }
