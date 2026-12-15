@@ -159,4 +159,22 @@ class FilterReferenceIntegrationTest {
                 .isEqualTo("HOLD");
         assertThat(holder.current().find(Market.DOMESTIC, "005930")).isPresent();
     }
+
+    @Test
+    @DisplayName(
+            "SPEC-COLLECTOR-AFTERMKT-002 AC-AM2-014 — 국내 장전 cron 적재는 기존 유효 등급을 새 스냅샷 등급으로 덮어쓰고 장 마감 TTL을 건다")
+    void domesticPreOpen_overwritesExistingGrade() {
+        // Arrange — 묵은 기준으로 세운 등급(만료 없음)
+        redisTemplate.opsForValue().set(FilterKeys.grade("005930", "D20"), "HOLD");
+
+        // Act
+        refresher.onDomesticPreOpen();
+
+        // Assert — 전일 종가 30,000의 DEMOTE 등급
+        assertThat(redisTemplate.opsForValue().get(FilterKeys.grade("005930", "D20")))
+                .isEqualTo("STRONG_BUY");
+        assertThat(redisTemplate.getExpire(FilterKeys.grade("005930", "D20")))
+                .as("장 마감(15:30)까지 TTL — 10:00 기준 5.5시간")
+                .isBetween(19_000L, 19_800L);
+    }
 }
