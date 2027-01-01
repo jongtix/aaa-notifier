@@ -6,7 +6,7 @@ spotbugs = "6.5.15"
 pmd = "7.26.0"
 google-java-format = "1.35.0"
 archunit = "1.5.1"
-wiremock = "4.4.5"
+wiremock = "4.4.7"
 findsecbugs = "1.14.0"
 jacoco = "0.8.13"
 # micrometer-registry-prometheus는 Spring Boot BOM(spring-boot 4.1.1 → micrometer 1.17.1)이 관리하나,
